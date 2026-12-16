@@ -1,0 +1,6 @@
+{
+  "name": "SeenPing",
+  "description": "Recruiter read-receipt and follow-up tracker for Indian job seekers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
