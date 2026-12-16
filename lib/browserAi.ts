@@ -353,14 +353,6 @@ export function getFollowUpTimingCue(tracker: TrackerRecord): {
     };
   }
 
-  // Demo preview state
-  if (tracker.status === 'opened' && !tracker.hasRealEvents) {
-    return {
-      isPrimeWindow: true,
-      label: '🔥 Prime window: Opened < 15 mins ago — send now while top of mind',
-    };
-  }
-
   return {
     isPrimeWindow: false,
     label: '💡 Opened earlier — ideal time for a gentle bump',

@@ -20,7 +20,7 @@ import {
   getFollowUpTimingCue,
 } from '@/lib/browserAi';
 import { saveTrackerAiNudges } from '@/lib/supabase';
-import { SAMPLE_RAZORPAY_TRACKER, TrackerRecord } from '@/types/tracker';
+import { TrackerRecord } from '@/types/tracker';
 
 interface AiNudgeCardProps {
   tracker: TrackerRecord;
@@ -94,7 +94,7 @@ export function AiNudgeCard({
       });
       setIsGenerating(false);
 
-      if (currentTracker.id !== SAMPLE_RAZORPAY_TRACKER.id || currentTracker.hasRealEvents) {
+      if (currentTracker.hasRealEvents) {
         void saveTrackerAiNudges(currentTracker.id, {
           emailNudge: result.emailNudge,
           linkedinNudge: result.linkedinNudge,

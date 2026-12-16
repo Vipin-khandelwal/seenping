@@ -417,12 +417,12 @@ export function SeenPingClient() {
                 setEyeToggleActive((v) => !v);
                 showToast(
                   eyeToggleActive
-                    ? 'Recruiter read-receipt preview paused'
-                    : 'Recruiter read-receipt alerts active'
+                    ? 'Email open alerts paused'
+                    : 'Email open alerts active'
                 );
               }}
               aria-pressed={eyeToggleActive}
-              title="Toggle live open preview"
+              title="Toggle live alert indicator"
               className={`inline-flex items-center gap-2 align-middle rounded-full border px-2.5 py-1 sm:px-3 sm:py-1.5 text-[0.7em] font-sans font-semibold tracking-tight transition-all mx-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] ${
                 eyeToggleActive
                   ? 'bg-white border-black/15 text-[#111111] shadow-[0_6px_18px_-6px_rgba(17,17,17,0.18)]'
@@ -496,13 +496,13 @@ export function SeenPingClient() {
               <div className="w-full max-w-[235px] rounded-2xl bg-white/75 backdrop-blur-md border border-black/8 p-4 shadow-[0_14px_34px_-14px_rgba(17,17,17,0.12)] -rotate-2">
                 <div className="flex items-center justify-between text-[11px] font-medium text-[#4A4D57]">
                   <span>Read Signal</span>
-                  <span className="font-mono-tabular text-[#15803D] font-semibold">11:42 AM</span>
+                  <span className="font-mono-tabular text-[#15803D] font-semibold">Instant</span>
                 </div>
                 <p className="mt-1.5 text-sm font-semibold text-[#111111]">
-                  Bengaluru · Mac Chrome
+                  City &amp; Browser Signal
                 </p>
                 <p className="mt-1 text-xs text-[#717582]">
-                  Razorpay recruiter opened twice
+                  Alerts you the moment your email is opened
                 </p>
               </div>
 
@@ -598,7 +598,7 @@ export function SeenPingClient() {
                               }
                               if (errors.company) setErrors((p) => ({ ...p, company: undefined }));
                             }}
-                            placeholder="Razorpay, Zerodha, Google"
+                            placeholder="Acme Corp, Stripe, Linear"
                             className={`w-full rounded-2xl border bg-[#FAFAFC] px-4 py-3 text-sm text-[#111111] placeholder:text-[#8D92A0] transition-colors focus:bg-white focus:outline-none focus:ring-2 disabled:opacity-60 ${
                               errors.company
                                 ? 'border-[#DC2626] focus:ring-[#DC2626]/20'
@@ -697,7 +697,7 @@ export function SeenPingClient() {
                               if (errors.userEmail)
                                 setErrors((p) => ({ ...p, userEmail: undefined }));
                             }}
-                            placeholder="arjun.dev@gmail.com"
+                            placeholder="you@gmail.com"
                             className={`w-full rounded-2xl border bg-[#FAFAFC] px-4 py-3 text-sm text-[#111111] placeholder:text-[#8D92A0] transition-colors focus:bg-white focus:outline-none focus:ring-2 disabled:opacity-60 ${
                               errors.userEmail
                                 ? 'border-[#DC2626] focus:ring-[#DC2626]/20'

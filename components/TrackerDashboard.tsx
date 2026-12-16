@@ -30,7 +30,6 @@ import {
   MessageSquarePlus,
   Plus,
   RefreshCw,
-  RotateCcw,
   Search,
   ShieldCheck,
   Trash2,
@@ -57,14 +56,12 @@ import {
   isValidNtfyTopicField,
   logSupabaseSetupHelperOnce,
   RateLimitError,
-  resetAllLocalDemoData,
   saveUserEmailToLocalStorage,
 } from '@/lib/supabase';
 import { normalizeHttpUrlInput, suggestCompanyFromUrl } from '@/lib/telemetry';
 import { buildEmailPixelHtml, copyTrackingPixelToClipboard } from '@/lib/clipboard';
 import {
   DailyRateLimitStatus,
-  SAMPLE_RAZORPAY_TRACKER,
   TrackerRecord,
   TrackerStatus,
 } from '@/types/tracker';
@@ -116,8 +113,7 @@ SUPABASE_SERVICE_ROLE_KEY="YOUR_SUPABASE_SERVICE_ROLE_KEY"`;
 
 export function TrackerDashboard() {
   const [appOrigin, setAppOrigin] = useState('https://seenping.in');
-  const [trackers, setTrackers] = useState<TrackerRecord[]>([SAMPLE_RAZORPAY_TRACKER]);
-  const [isSampleOnly, setIsSampleOnly] = useState(true);
+  const [trackers, setTrackers] = useState<TrackerRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string>('');
@@ -137,7 +133,7 @@ export function TrackerDashboard() {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [sortField, setSortField] = useState<SortField>('created');
   const [sortAsc, setSortAsc] = useState<boolean>(false);
-  const [expandedId, setExpandedId] = useState<string | null>(SAMPLE_RAZORPAY_TRACKER.id);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -265,7 +261,6 @@ export function TrackerDashboard() {
         }
         if (matched) {
           setTrackers(nextTrackers);
-          setIsSampleOnly(false);
           setStatusFilter('all');
           setSearchQuery('');
           setCurrentPage(1);
@@ -334,15 +329,16 @@ export function TrackerDashboard() {
         }
         prevPollSnapshotRef.current = nextMap;
         setTrackers(nextTrackers);
-        setIsSampleOnly(false);
         if (!isPoll) {
           setExpandedId(nextTrackers[0].id);
         }
         setRateLimit(getDailyRateLimitStatus(nextTrackers));
-      } else if (!isPoll) {
-        setTrackers([SAMPLE_RAZORPAY_TRACKER]);
-        setIsSampleOnly(true);
-        setExpandedId(SAMPLE_RAZORPAY_TRACKER.id);
+      } else {
+        prevPollSnapshotRef.current = new Map();
+        setTrackers([]);
+        if (!isPoll) {
+          setExpandedId(null);
+        }
         setRateLimit(getDailyRateLimitStatus([]));
       }
       setTrackerSource(res.source);
@@ -452,11 +448,10 @@ export function TrackerDashboard() {
       const res = await getUserTrackers(savedIds);
       if (res.trackers.length > 0) {
         setTrackers(res.trackers);
-        setIsSampleOnly(false);
         setRateLimit(getDailyRateLimitStatus(res.trackers));
       } else {
-        setTrackers([SAMPLE_RAZORPAY_TRACKER]);
-        setIsSampleOnly(true);
+        setTrackers([]);
+        setExpandedId(null);
         setRateLimit(getDailyRateLimitStatus([]));
       }
       setTrackerSource(res.source);
@@ -509,7 +504,7 @@ export function TrackerDashboard() {
   };
 
   const openCreateModal = () => {
-    const currentLimit = getDailyRateLimitStatus(isSampleOnly ? [] : trackers);
+    const currentLimit = getDailyRateLimitStatus(trackers);
     setRateLimit(currentLimit);
     setFormErrors({});
     if (!userEmail.trim()) {
@@ -528,7 +523,7 @@ export function TrackerDashboard() {
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const currentLimit = getDailyRateLimitStatus(isSampleOnly ? [] : trackers);
+    const currentLimit = getDailyRateLimitStatus(trackers);
     setRateLimit(currentLimit);
     if (currentLimit.isLimited) {
       setFormErrors({
@@ -595,14 +590,10 @@ export function TrackerDashboard() {
     });
 
     const previousTrackers = trackers;
-    const previousSampleOnly = isSampleOnly;
     const previousExpandedId = expandedId;
-    const optimisticList = previousSampleOnly
-      ? [optimisticTracker]
-      : [optimisticTracker, ...previousTrackers];
+    const optimisticList = [optimisticTracker, ...previousTrackers];
 
     setTrackers(optimisticList);
-    setIsSampleOnly(false);
     setRateLimit({
       ...currentLimit,
       used: currentLimit.used + 1,
@@ -636,10 +627,9 @@ export function TrackerDashboard() {
       })
       .catch((err) => {
         setTrackers(previousTrackers);
-        setIsSampleOnly(previousSampleOnly);
         setExpandedId(previousExpandedId);
         setHighlightedId(null);
-        setRateLimit(getDailyRateLimitStatus(previousSampleOnly ? [] : previousTrackers));
+        setRateLimit(getDailyRateLimitStatus(previousTrackers));
         setCompany(cleanCompany);
         setResumeUrl(normalizedUrl);
         setUserEmail(cleanEmail);
@@ -653,32 +643,16 @@ export function TrackerDashboard() {
       });
   };
 
-  const handleStatusChange = (id: string, status: TrackerStatus) => {
-    setTrackers((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status } : item))
-    );
-  };
-
   const handleDeleteTracker = async (id: string) => {
     await deleteUserTracker(id);
     setTrackers((prev) => {
       const filtered = prev.filter((item) => item.id !== id);
-      if (filtered.length === 0) {
-        setIsSampleOnly(true);
-        return [SAMPLE_RAZORPAY_TRACKER];
+      if (expandedId === id) {
+        setExpandedId(filtered[0]?.id ?? null);
       }
       return filtered;
     });
     showToast('Removed tracker from your private dashboard');
-  };
-
-  const handleResetDemo = () => {
-    resetAllLocalDemoData();
-    setTrackers([SAMPLE_RAZORPAY_TRACKER]);
-    setIsSampleOnly(true);
-    setExpandedId(SAMPLE_RAZORPAY_TRACKER.id);
-    setRateLimit(getDailyRateLimitStatus([]));
-    showToast('Local workspace reset to sample view');
   };
 
   const handleSort = (field: SortField) => {
@@ -914,14 +888,6 @@ export function TrackerDashboard() {
         </div>
 
         <div className="pt-4 border-t border-black/8 flex flex-col gap-3">
-          <button
-            type="button"
-            onClick={handleResetDemo}
-            className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium text-[#717582] hover:bg-[#F5F6FA] hover:text-[#111111] transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset Local View</span>
-          </button>
 
           <div className="px-2 flex items-center justify-between gap-2 text-[11px] text-[#717582]">
             <span>
@@ -1043,9 +1009,9 @@ export function TrackerDashboard() {
             <div className="inline-flex items-center gap-1.5 text-xs text-[#4A4D57] pl-1">
               <ShieldCheck className="h-4 w-4 text-[#16A34A]" />
               <span className="font-medium text-[#111111] whitespace-nowrap">
-                {trackerSource === 'supabase' && !isSampleOnly
+                {trackerSource === 'supabase'
                   ? 'Private Supabase Sync'
-                  : 'Only Your Data'}
+                  : 'Local Browser Storage'}
               </span>
             </div>
           </div>
@@ -1067,7 +1033,7 @@ export function TrackerDashboard() {
                   <p className="mt-0.5">
                     Currently running in private browser fallback mode. Run{' '}
                     <code className="font-mono-tabular text-[#111111]">supabase/schema.sql</code> in
-                    Supabase SQL Editor and add{' '}
+                    Supabase SQL Editor, set{' '}
                     <code className="font-mono-tabular text-[#111111]">
                       NEXT_PUBLIC_SUPABASE_URL
                     </code>{' '}
@@ -1075,7 +1041,8 @@ export function TrackerDashboard() {
                     <code className="font-mono-tabular text-[#111111]">
                       NEXT_PUBLIC_SUPABASE_ANON_KEY
                     </code>{' '}
-                    to <code className="font-mono-tabular text-[#111111]">.env.local</code>.
+                    in <code className="font-mono-tabular text-[#111111]">.env.local</code> or Vercel
+                    Environment Variables, and redeploy.
                   </p>
                 </div>
               </div>
@@ -1116,11 +1083,6 @@ export function TrackerDashboard() {
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111111]">
                 Tracked Links
               </h1>
-              {isSampleOnly && (
-                <span className="rounded-full bg-[#EFEFF4] px-2.5 py-0.5 text-[11px] font-medium text-[#4A4D57]">
-                  Sample Demo Row
-                </span>
-              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -1184,14 +1146,45 @@ export function TrackerDashboard() {
               <div className="p-16 text-center text-sm text-[#4A4D57]">
                 Loading your private trackers...
               </div>
+            ) : trackers.length === 0 ? (
+              <div className="p-14 sm:p-16 text-center flex flex-col items-center">
+                <div className="h-11 w-11 rounded-2xl bg-[#F5FCE4] border border-[#C6F45E] flex items-center justify-center text-[#111111] mb-3.5">
+                  <Link2 className="h-5 w-5" />
+                </div>
+                <p className="text-sm sm:text-base font-semibold text-[#111111]">
+                  No tracked links yet
+                </p>
+                <p className="mt-1 max-w-sm text-xs sm:text-[13px] text-[#4A4D57] leading-relaxed">
+                  Create your first email tracking pixel and resume link to monitor live recruiter opens in real time.
+                </p>
+                <button
+                  type="button"
+                  onClick={openCreateModal}
+                  className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#23252C] transition-colors cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5 text-[#C6F45E]" />
+                  <span>Add New Tracker</span>
+                </button>
+              </div>
             ) : paginatedRows.length === 0 ? (
               <div className="p-16 text-center">
                 <p className="text-sm font-semibold text-[#111111]">
                   No tracked links match your filter
                 </p>
                 <p className="mt-1 text-xs text-[#4A4D57]">
-                  Clear your search or click Add New Tracker to generate a link.
+                  Clear your search or filter to view your tracked applications.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setStatusFilter('all');
+                    setCurrentPage(1);
+                  }}
+                  className="mt-4 inline-flex items-center rounded-full border border-black/12 bg-white px-4 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#F4F5F8] transition-colors cursor-pointer"
+                >
+                  Clear filters
+                </button>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -1352,24 +1345,6 @@ export function TrackerDashboard() {
                             {/* Action */}
                             <td className="py-3.5 px-5 whitespace-nowrap text-right">
                               <div className="inline-flex items-center justify-end gap-1.5">
-                                {!tracker.hasRealEvents && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const nextStatus =
-                                        tracker.status === 'waiting' ? 'opened' : 'waiting';
-                                      handleStatusChange(tracker.id, nextStatus);
-                                      if (nextStatus === 'opened') {
-                                        setExpandedId(tracker.id);
-                                      }
-                                    }}
-                                    title="Preview Demo Open"
-                                    className="rounded-lg border border-black/10 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111111] hover:bg-[#F4F5F8] transition-colors cursor-pointer"
-                                  >
-                                    {tracker.status === 'opened' ? 'Reset' : 'Preview Open'}
-                                  </button>
-                                )}
-
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -1386,16 +1361,14 @@ export function TrackerDashboard() {
                                   />
                                 </button>
 
-                                {!(isSampleOnly && tracker.id === 'trk_8r42p') && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteTracker(tracker.id)}
-                                    aria-label={`Delete ${tracker.company} tracker`}
-                                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#717582] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </button>
-                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteTracker(tracker.id)}
+                                  aria-label={`Delete ${tracker.company} tracker`}
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#717582] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
                               </div>
                             </td>
                           </tr>
@@ -1661,7 +1634,7 @@ export function TrackerDashboard() {
                       if (formErrors.company)
                         setFormErrors((p) => ({ ...p, company: undefined }));
                     }}
-                    placeholder="Razorpay, Zerodha, Google"
+                    placeholder="Acme Corp, Stripe, Linear"
                     className="w-full rounded-2xl border border-black/10 bg-[#FAFAFC] px-4 py-2.5 text-sm text-[#111111] placeholder:text-[#8D92A0] focus:bg-white focus:border-[#111111] focus:outline-none disabled:opacity-60"
                   />
                   {formErrors.company && (
@@ -1750,7 +1723,7 @@ export function TrackerDashboard() {
                       if (formErrors.userEmail)
                         setFormErrors((p) => ({ ...p, userEmail: undefined }));
                     }}
-                    placeholder="arjun.dev@gmail.com"
+                    placeholder="you@gmail.com"
                     className="w-full rounded-2xl border border-black/10 bg-[#FAFAFC] px-4 py-2.5 text-sm text-[#111111] placeholder:text-[#8D92A0] focus:bg-white focus:border-[#111111] focus:outline-none disabled:opacity-60"
                   />
                   {formErrors.userEmail && (

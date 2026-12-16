@@ -64,33 +64,6 @@ export interface FeedbackRecord {
   created_at: string;
 }
 
-const CITY_PRESETS: Array<{ keywords: string[]; location: string; device: string; role: string }> = [
-  {
-    keywords: ['razorpay', 'zerodha', 'swiggy', 'cred', 'flipkart', 'phonepe', 'meesho', 'groww', 'postman'],
-    location: 'Bengaluru, KA',
-    device: 'Mac OS (Chrome)',
-    role: 'Frontend',
-  },
-  {
-    keywords: ['zomato', 'blinkit', 'paytm', 'policybazaar', 'nykaa'],
-    location: 'Gurugram, HR',
-    device: 'Mac OS (Safari)',
-    role: 'Product Engineering',
-  },
-  {
-    keywords: ['zepto', 'dream11', 'browserstack', 'jiocinema'],
-    location: 'Mumbai, MH',
-    device: 'Windows 11 (Edge)',
-    role: 'Software Engineering',
-  },
-  {
-    keywords: ['darwinbox', 'microsoft', 'amazon', 'atlassian', 'google'],
-    location: 'Hyderabad, TS',
-    device: 'Mac OS (Chrome)',
-    role: 'Full-Stack',
-  },
-];
-
 const IST_DAY_FORMATTER = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric',
   month: 'short',
@@ -128,52 +101,26 @@ export function formatRelativeTime(iso: string): string {
   return `Opened ${days} day${days === 1 ? '' : 's'} ago`;
 }
 
-export function buildTelemetryForCompany(company: string, id: string): TrackerTelemetry {
+export function buildEmptyTelemetry(company: string): TrackerTelemetry {
   const cleanCompany = company.trim() || 'the team';
-  const lower = cleanCompany.toLowerCase();
-
-  const matched = CITY_PRESETS.find((preset) =>
-    preset.keywords.some((kw) => lower.includes(kw))
-  );
-
-  let charSum = 0;
-  for (let i = 0; i < id.length; i++) {
-    charSum += id.charCodeAt(i);
-  }
-
-  const fallbackHubs = [
-    { location: 'Bengaluru, KA', device: 'Mac OS (Chrome)', role: 'Frontend' },
-    { location: 'Mumbai, MH', device: 'Mac OS (Safari)', role: 'Product' },
-    { location: 'Gurugram, HR', device: 'Windows 11 (Chrome)', role: 'Engineering' },
-    { location: 'Hyderabad, TS', device: 'Mac OS (Arc)', role: 'Full-Stack' },
-  ];
-
-  const profile = matched ?? fallbackHubs[charSum % fallbackHubs.length];
-  const openCount = lower.includes('razorpay') ? 2 : (charSum % 3) + 1;
-  const resumeClicks = lower.includes('razorpay') ? 1 : (charSum % 2) + 1;
-
-  const nudgeMessage = lower.includes('razorpay')
-    ? `Hi [Name], noticed my application for the Frontend role at Razorpay might have just crossed your desk—happy to share a quick 60-sec Loom walkthrough of my project if helpful!`
-    : `Hi [Name], noticed my application for the ${profile.role} role at ${cleanCompany} might have just crossed your desk—happy to share a quick 60-sec Loom walkthrough of my project if helpful!`;
-
   return {
-    openedAgoLabel: 'Opened 2 mins ago',
-    exactTimestamp: 'Today, 11:42 AM IST',
-    openCount,
-    resumeClicks,
-    location: profile.location,
-    device: profile.device,
-    nudgeMessage,
+    openedAgoLabel: 'Awaiting first open',
+    exactTimestamp: '—',
+    openCount: 0,
+    resumeClicks: 0,
+    location: 'Awaiting first open',
+    device: '—',
+    nudgeMessage: `Hi [Name], gently following up on my ${cleanCompany} application—happy to share a quick walkthrough of my work if helpful!`,
   };
 }
 
 export function buildTelemetryFromEvents(
   company: string,
-  id: string,
+  _id: string,
   events: TrackerEventRow[]
 ): TrackerTelemetry {
   if (!events || events.length === 0) {
-    return buildTelemetryForCompany(company, id);
+    return buildEmptyTelemetry(company);
   }
 
   // Single O(E) linear pass: locate newest event and tally opens/clicks without extra sorting or copies
@@ -198,12 +145,12 @@ export function buildTelemetryFromEvents(
     }
   }
 
-  const base = buildTelemetryForCompany(company, id);
+  const base = buildEmptyTelemetry(company);
 
   return {
     openedAgoLabel: formatRelativeTime(latest.opened_at),
     exactTimestamp: formatTimestampIST(latest.opened_at),
-    openCount: emailOpens > 0 ? emailOpens : events.length,
+    openCount: emailOpens,
     resumeClicks: linkClicks,
     location: latest.city && latest.city !== 'Unknown' ? latest.city : 'Location hidden by proxy',
     device: latest.device_os && latest.device_os !== 'Unknown' ? latest.device_os : 'Desktop Browser',
@@ -211,16 +158,3 @@ export function buildTelemetryFromEvents(
   };
 }
 
-export const SAMPLE_RAZORPAY_TRACKER: TrackerRecord = {
-  id: 'trk_8r42p',
-  company: 'Razorpay',
-  roleHint: 'Frontend Engineer',
-  resumeUrl: 'https://drive.google.com/file/d/1arjun-resume-2026/view',
-  userEmail: 'arjun.dev@gmail.com',
-  alertSent: true,
-  createdAt: 'Today, 09:15 AM IST',
-  status: 'opened',
-  events: [],
-  hasRealEvents: false,
-  telemetry: buildTelemetryForCompany('Razorpay', 'trk_8r42p'),
-};

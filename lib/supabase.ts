@@ -8,12 +8,11 @@ import {
   normalizeHttpUrlInput,
 } from '@/lib/telemetry';
 import {
-  buildTelemetryForCompany,
+  buildEmptyTelemetry,
   DailyRateLimitStatus,
   FeedbackCategory,
   FeedbackRecord,
   formatTimestampIST,
-  SAMPLE_RAZORPAY_TRACKER,
   TrackerRecord,
 } from '@/types/tracker';
 
@@ -181,7 +180,7 @@ export function getDailyRateLimitStatus(trackers?: TrackerRecord[]): DailyRateLi
   if (Array.isArray(trackers)) {
     for (let i = 0; i < trackers.length; i++) {
       const t = trackers[i];
-      if (!t.createdAtIso || t.id === SAMPLE_RAZORPAY_TRACKER.id) continue;
+      if (!t.createdAtIso) continue;
       try {
         if (CLIENT_IST_DATE_FORMATTER.format(new Date(t.createdAtIso)) === today) {
           todayCreatedCount++;
@@ -338,7 +337,7 @@ export function buildOptimisticTrackerRecord(input: {
     status: 'waiting',
     events: [],
     hasRealEvents: false,
-    telemetry: buildTelemetryForCompany(input.companyName, input.id),
+    telemetry: buildEmptyTelemetry(input.companyName),
   };
 }
 
@@ -452,7 +451,7 @@ export async function createTracker(input: {
     status: 'waiting',
     events: [],
     hasRealEvents: false,
-    telemetry: buildTelemetryForCompany(companyName, id),
+    telemetry: buildEmptyTelemetry(companyName),
   };
 
   // Store unmasked email & push topic only in private browser localStorage for local-mode test alerts
@@ -552,8 +551,6 @@ export async function saveTrackerAiNudges(
     writeLocalFallbackTrackers(updatedLocal);
   }
 
-  if (trackerId === SAMPLE_RAZORPAY_TRACKER.id) return;
-
   try {
     await fetch(`/api/trackers/${encodeURIComponent(trackerId)}`, {
       method: 'PATCH',
@@ -602,7 +599,6 @@ export async function fetchDeepLinkedTracker(id: string): Promise<TrackerRecord 
       telegramChatId: undefined,
     };
   }
-  if (cleanId === SAMPLE_RAZORPAY_TRACKER.id) return SAMPLE_RAZORPAY_TRACKER;
   return null;
 }
 
@@ -850,12 +846,3 @@ export function exportFeedbackToExcelCSV(records: FeedbackRecord[]): number {
   return records.length;
 }
 
-export function resetAllLocalDemoData() {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.removeItem(MY_TRACKER_IDS_KEY);
-    window.localStorage.removeItem(LOCAL_TRACKERS_FALLBACK_KEY);
-  } catch {
-    // Ignore
-  }
-}
