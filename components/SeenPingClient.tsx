@@ -23,7 +23,7 @@ import {
   RefreshCw,
   Zap,
 } from 'lucide-react';
-import { FaInstagram, FaLinkedinIn, FaXTwitter } from 'react-icons/fa6';
+import { FaGithub, FaInstagram, FaLinkedinIn, FaXTwitter } from 'react-icons/fa6';
 import {
   DriveAppIcon,
   GmailAppIcon,
@@ -333,14 +333,14 @@ export function SeenPingClient() {
   return (
     <div className="min-h-screen bg-[#FAFAFC] overflow-x-hidden">
       {/* TOP NAVIGATION BAR */}
-      <header className="mx-auto max-w-[1380px] px-5 sm:px-10 pt-5 sm:pt-7 pb-4 flex items-center justify-between gap-6">
+      <header className="mx-auto max-w-[1380px] px-5 sm:px-10 pt-5 sm:pt-7 pb-4 flex items-center justify-between gap-4 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center">
         <a
           href="#"
-          className="inline-flex items-center gap-2.5 text-lg sm:text-xl font-bold tracking-tight text-[#111111] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] rounded-lg"
+          className="inline-flex items-center gap-2.5 justify-self-start text-lg sm:text-xl font-bold tracking-tight text-[#111111] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] rounded-lg"
         >
           <SeenPingMark className="w-12 h-12 sm:w-14 sm:h-14" />
           <span>SeenPing</span>
-          <span className="hidden sm:inline-flex items-center rounded-full bg-[#EFEFF4] border border-black/8 px-2.5 py-0.5 text-[11px] font-semibold text-[#4A4D57]">
+          <span className="hidden sm:inline-flex md:hidden lg:inline-flex items-center rounded-full bg-[#EFEFF4] border border-black/8 px-2.5 py-0.5 text-[11px] font-semibold text-[#4A4D57]">
             Open Source
           </span>
         </a>
@@ -348,7 +348,7 @@ export function SeenPingClient() {
         {/* Centered Soft-Gray Floating Pill Nav */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-1 rounded-full bg-[#EFEFF4] border border-black/5 p-1.5"
+          className="hidden md:flex justify-self-center items-center gap-1 rounded-full bg-[#EFEFF4] border border-black/5 p-1.5"
         >
           <Link
             href="#how-it-works"
@@ -370,7 +370,7 @@ export function SeenPingClient() {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 justify-self-end shrink-0">
           <Link
             href="/dashboard"
             className="inline-flex md:hidden items-center gap-1.5 rounded-full border border-black/10 bg-white px-3.5 py-2 text-xs font-semibold text-[#111111] hover:bg-[#F4F5F8] transition-colors whitespace-nowrap"
@@ -379,11 +379,22 @@ export function SeenPingClient() {
             <span>Dashboard</span>
           </Link>
 
+          <a
+            href="https://github.com/Hardik-369/seenping"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Contribute on GitHub"
+            title="Contribute on GitHub"
+            className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-black/10 bg-white text-[#111111] hover:bg-[#F4F5F8] hover:border-black/20 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:ring-offset-2"
+          >
+            <FaGithub className="h-4 w-4 sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
+          </a>
+
           {/* Right Black Pill CTA */}
           <button
             type="button"
             onClick={scrollToGenerator}
-            className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#23252C] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:ring-offset-2"
+            className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-4 sm:px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#23252C] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:ring-offset-2"
           >
             <span>Track Free</span>
             <ArrowRight className="h-4 w-4 text-[#C6F45E]" />
